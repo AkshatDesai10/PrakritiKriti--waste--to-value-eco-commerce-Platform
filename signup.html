@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - PrakritiKriti</title>
+
+    <!-- ✅ Styling -->
+    <style>
+        :root {
+            --primary-color: #4caf50;
+            --primary-dark: #087f23;
+            --white: #ffffff;
+        }
+        body {
+            background: url('home.jpg') no-repeat center center fixed;
+            background-size: cover;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Poppins', sans-serif;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            z-index: -1;
+        }
+        .container {
+            width: 80%;
+            max-width: 1000px;
+            display: flex;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .image-section {
+            flex: 1;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            text-align: center;
+        }
+        .form-container {
+            flex: 1;
+            padding: 40px;
+        }
+        h1 {
+            color: var(--primary-dark);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background: var(--primary-dark);
+        }
+        .login-link {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .error {
+            color: red;
+            font-size: .8rem;
+        }
+    </style>
+
+    <!-- ✅ Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="image-section">
+            <div>
+                <h2>Welcome to PrakritiKriti</h2>
+                <p>Join our sustainable craft community.</p>
+            </div>
+        </div>
+
+        <div class="form-container">
+            <h1>Create Account</h1>
+
+            <form id="signupForm">
+
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="username" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" required />
+                </div>
+
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="role" required>
+                        <option value="">Select Role</option>
+                        <option value="farmer">Farmer</option>
+                        <option value="artisan">Artisan</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" required />
+                </div>
+
+                <button type="submit" class="btn">Sign Up</button>
+            </form>
+
+            <div class="login-link">
+                Already have an account? <a href="login.html">Login</a>
+            </div>
+        </div>
+    </div>
+
+   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+<script>
+    // ✅ Firebase Config
+    const firebaseConfig = {
+        apiKey: "AIzaSyC9zOuRyrEQLln0TyamiFT1iaNcCbw_StY",
+        authDomain: "prakritikriti-project.firebaseapp.com",
+        databaseURL: "https://prakritikriti-project-default-rtdb.firebaseio.com/",
+        projectId: "prakritikriti-project",
+        storageBucket: "prakritikriti-project.appspot.com",  // ✅ FIXED
+        messagingSenderId: "250623520357",
+        appId: "1:250623520357:web:6a5fee9244395e5fbfe08c",
+        measurementId: "G-EE58WLPJ90"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    // ✅ Auto Generate Code like F001 / A001
+    async function getNextUserID(role) {
+        const prefix = role === "farmer" ? "F" : "A";
+        const path = role === "farmer" ? "farmers" : "artisans";
+
+        const snapshot = await db.ref(path).once("value");
+        const users = snapshot.val() || {};
+
+        const ids = Object.values(users)
+            .filter(u => u.ID?.startsWith(prefix))
+            .map(u => parseInt(u.ID.slice(1)));
+
+        const next = ids.length ? Math.max(...ids) + 1 : 1;
+        return prefix + String(next).padStart(3, "0");
+    }
+
+    // ✅ Signup Handler
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const username = document.getElementById("username").value;
+        const email = document.getElementById("email").value;
+        const role = document.getElementById("role").value;
+        const password = document.getElementById("password").value;
+
+        try {
+            // ✅ Create User Auth Record
+            const userCred = await auth.createUserWithEmailAndPassword(email, password);
+            const uid = userCred.user.uid;
+
+            // ✅ Generate Unique UserID
+            const userID = await getNextUserID(role);
+
+            // ✅ Save User Data Separately
+            const path = role === "farmer" ? `farmers/${uid}` : `artisans/${uid}`;
+            await db.ref(path).set({
+                ID: userID,
+                username,
+                email,
+                role,
+                createdAt: new Date().toISOString()
+            });
+
+            alert(`✅ Registered Successfully!\nYour ID: ${userID}`);
+
+            // ✅ Logout and redirect to login page
+            await auth.signOut();
+            window.location.href = "login.html";
+
+        } catch (error) {
+            alert("❌ " + error.message);
+        }
+    });
+</script>
+
+</body>
+</html>

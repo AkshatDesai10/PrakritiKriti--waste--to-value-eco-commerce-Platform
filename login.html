@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - PrakritiKriti</title>
+    <style>
+        :root {
+            --primary-color: #4caf50;
+            --primary-light: #80e27e;
+            --primary-dark: #087f23;
+            --white: #ffffff;
+            --error: #ff3333;
+            --text-color: #333333;
+        }
+
+        body {
+            background: url('home.jpg') no-repeat center center fixed;
+            background-size: cover;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            z-index: -1;
+        }
+
+        .container {
+            width: 80%;
+            max-width: 900px;
+            display: flex;
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            height: 500px;
+        }
+
+        .image-section {
+            flex: 1;
+            background: var(--primary-color);
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+        }
+
+        .form-container {
+            flex: 1;
+            padding: 40px;
+            background: white;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary-dark);
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-color);
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px var(--primary-light);
+            outline: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .signup-link a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .error {
+            color: var(--error);
+            font-size: 0.85rem;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="image-section">
+            <div>
+                <h2>Welcome Back!</h2>
+                <p>Login and continue your sustainable journey with PrakritiKriti.</p>
+            </div>
+        </div>
+
+        <div class="form-container">
+            <h1>Login</h1>
+
+            <form id="loginForm">
+                <label>Email</label>
+                <input type="email" id="email" required>
+                <span id="emailError" class="error"></span>
+
+                <label>Password</label>
+                <input type="password" id="password" required>
+                <span id="passwordError" class="error"></span>
+
+                <button type="submit" class="btn">Login</button>
+            </form>
+
+            <div class="signup-link">
+                Don't have an account? <a href="signup.html">Sign Up</a>
+            </div>
+        </div>
+    </div>
+
+
+ <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC9zOuRyrEQLln0TyamiFT1iaNcCbw_StY",
+        authDomain: "prakritikriti-project.firebaseapp.com",
+        databaseURL: "https://prakritikriti-project-default-rtdb.firebaseio.com/",
+        projectId: "prakritikriti-project",
+        storageBucket: "prakritikriti-project.appspot.com",
+        messagingSenderId: "250623520357",
+        appId: "1:250623520357:web:6a5fee9244395e5fbfe08c"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value.trim();
+
+        try {
+            const userCred = await auth.signInWithEmailAndPassword(email, password);
+            const uid = userCred.user.uid;
+
+            // 🔎 Check in "farmers" node
+            let snap = await db.ref("farmers/" + uid).once("value");
+            let userData = snap.val();
+
+            // 🔎 If not found, check in "artisans"
+            if (!userData) {
+                snap = await db.ref("artisans/" + uid).once("value");
+                userData = snap.val();
+            }
+
+            if (!userData) {
+                alert("❌ User not found in Database!");
+                return;
+            }
+
+            // ✅ Save session
+            sessionStorage.setItem("userInfo", JSON.stringify(userData));
+
+            // ✅ Redirect based on role
+            if (userData.role === "farmer") {
+                window.location.href = "demodash.html";
+            } else if (userData.role === "artisan") {
+                window.location.href = "artisandashboard.html";
+            } else {
+                window.location.href = "homepage.html"; // fallback
+            }
+
+        } catch (error) {
+            alert("❌ Invalid Email or Password");
+        }
+    });
+
+});
+</script>
+
+
+</body>
+</html>
